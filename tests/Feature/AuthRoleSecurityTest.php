@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\Participant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,6 +34,7 @@ class AuthRoleSecurityTest extends TestCase
 
         $this->get(route('home'))->assertStatus(200);
         $this->get(route('info'))->assertStatus(200);
+        $this->get(route('pendaftaran'))->assertStatus(200);
         $this->get(route('courses.index'))->assertStatus(200)->assertSee('OPEN-01')->assertDontSee('DRAFT-01');
         $this->get(route('courses.show', $openCourse))->assertStatus(200);
         $this->get(route('courses.show', $draftCourse))->assertStatus(403);
@@ -49,8 +49,10 @@ class AuthRoleSecurityTest extends TestCase
 
         $this->get(route('dashboard'))->assertRedirect(route('login'));
         $this->get(route('admin.dashboard'))->assertRedirect(route('login'));
+        $this->get(route('operator.dashboard'))->assertRedirect(route('login'));
         $this->get(route('profile.show'))->assertRedirect(route('login'));
         $this->get(route('admin.users.index'))->assertRedirect(route('login'));
+        $this->get(route('participants.index'))->assertRedirect(route('login'));
         $this->get(route('courses.create'))->assertRedirect(route('login'));
         $this->post(route('courses.store'), [])->assertRedirect(route('login'));
         $this->get(route('courses.edit', $course))->assertRedirect(route('login'));
@@ -58,6 +60,7 @@ class AuthRoleSecurityTest extends TestCase
         $this->delete(route('courses.destroy', $course))->assertRedirect(route('login'));
         $this->post(route('courses.enroll', $course))->assertRedirect(route('login'));
         $this->get(route('enrollments.index'))->assertRedirect(route('login'));
+        $this->get(route('enrollments.create'))->assertRedirect(route('login'));
     }
 
     public function test_user_can_register_with_hashed_password_and_cannot_escalate_role(): void
@@ -69,7 +72,7 @@ class AuthRoleSecurityTest extends TestCase
             'phone' => '081234567890',
             'password' => 'SecretPass123!',
             'password_confirmation' => 'SecretPass123!',
-            'role' => 'admin', // Percobaan manipulasi request
+            'role' => 'admin',
         ]);
 
         $response->assertRedirect(route('dashboard'));
@@ -91,7 +94,6 @@ class AuthRoleSecurityTest extends TestCase
             'role' => 'user',
         ]);
 
-        // Login dengan username + remember me
         $response = $this->post(route('login.process'), [
             'login' => 'budi_user',
             'password' => 'Password123!',
@@ -102,11 +104,9 @@ class AuthRoleSecurityTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertNotNull($user->fresh()->remember_token);
 
-        // Logout
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
 
-        // Login dengan email
         $this->post(route('login.process'), [
             'login' => 'budi@example.com',
             'password' => 'Password123!',
@@ -129,7 +129,7 @@ class AuthRoleSecurityTest extends TestCase
                 'username' => 'andi_wijaya',
                 'email' => 'andi.baru@example.com',
                 'phone' => '081999888777',
-                'role' => 'admin', // Percobaan manipulasi request
+                'role' => 'admin',
             ])
             ->assertRedirect(route('profile.show'));
 
@@ -137,7 +137,6 @@ class AuthRoleSecurityTest extends TestCase
         $this->assertSame('Andi Wijaya', $user->name);
         $this->assertSame('user', $user->role);
 
-        // Update password
         $this->actingAs($user)
             ->put(route('profile.password'), [
                 'current_password' => 'OldPass123!',
@@ -172,12 +171,11 @@ class AuthRoleSecurityTest extends TestCase
         $this->assertTrue(Hash::check('ResetPass123!', $user->fresh()->password));
     }
 
-    public function test_user_can_enroll_in_open_course_but_cannot_access_admin_or_crud(): void
+    public function test_user_can_enroll_in_open_course_but_cannot_access_staff_routes(): void
     {
         $user = User::factory()->create(['role' => 'user']);
         $course = $this->createCourse('open', 'LAR-101');
 
-        // User bisa enroll
         $this->actingAs($user)
             ->post(route('courses.enroll', $course))
             ->assertRedirect(route('courses.show', $course));
@@ -189,24 +187,88 @@ class AuthRoleSecurityTest extends TestCase
             'course_id' => $course->id,
         ]);
 
-        // User tidak boleh mengakses dashboard admin, manajemen user, atau CRUD kursus
         $this->actingAs($user)->get(route('admin.dashboard'))->assertStatus(403);
+        $this->actingAs($user)->get(route('operator.dashboard'))->assertStatus(403);
         $this->actingAs($user)->get(route('admin.users.index'))->assertStatus(403);
+        $this->actingAs($user)->get(route('participants.index'))->assertStatus(403);
         $this->actingAs($user)->get(route('courses.create'))->assertStatus(403);
-        $this->actingAs($user)->post(route('courses.store'), [
-            'code' => 'HACK-01',
-            'name' => 'Hack Course',
-            'fee' => 1000,
-            'quota' => 10,
-            'start_date' => '2026-12-30',
-            'status' => 'open',
-        ])->assertStatus(403);
+        $this->actingAs($user)->post(route('courses.store'), [])->assertStatus(403);
         $this->actingAs($user)->get(route('courses.edit', $course))->assertStatus(403);
         $this->actingAs($user)->put(route('courses.update', $course), [])->assertStatus(403);
         $this->actingAs($user)->delete(route('courses.destroy', $course))->assertStatus(403);
     }
 
-    public function test_admin_can_manage_dashboard_courses_and_users(): void
+    public function test_operator_rbac_allows_operational_tasks_and_blocks_deletes_and_staff_management(): void
+    {
+        $operator = User::factory()->operator()->create([
+            'username' => 'op_staff',
+            'password' => Hash::make('OpSecret123!'),
+        ]);
+
+        $this->post(route('login.process'), [
+            'login' => 'op_staff',
+            'password' => 'OpSecret123!',
+        ])->assertRedirect(route('operator.dashboard'));
+
+        $this->actingAs($operator)
+            ->get(route('operator.dashboard'))
+            ->assertStatus(200)
+            ->assertDontSee('Kelola Akun Staff');
+
+        // Operator boleh tambah & edit Course
+        $this->actingAs($operator)->post(route('courses.store'), [
+            'code' => 'OP-101',
+            'name' => 'Kursus Operator',
+            'fee' => 450000,
+            'quota' => 20,
+            'start_date' => '2026-12-22',
+            'status' => 'open',
+        ])->assertRedirect(route('courses.index'));
+
+        $course = Course::where('code', 'OP-101')->firstOrFail();
+
+        $this->actingAs($operator)->put(route('courses.update', $course), [
+            'code' => 'OP-101',
+            'name' => 'Kursus Operator Update',
+            'fee' => 500000,
+            'quota' => 25,
+            'start_date' => '2026-12-22',
+            'status' => 'open',
+        ])->assertRedirect(route('courses.show', $course));
+
+        // Operator boleh tambah Participant & Enrollment
+        $this->actingAs($operator)->post(route('participants.store'), [
+            'name' => 'Peserta Operator',
+            'email' => 'peserta.op@example.com',
+            'phone' => '08123456789',
+        ])->assertRedirect(route('participants.index'));
+
+        $participant = Participant::where('email', 'peserta.op@example.com')->firstOrFail();
+
+        $this->actingAs($operator)->post(route('enrollments.store'), [
+            'participant_id' => $participant->id,
+            'course_id' => $course->id,
+        ])->assertRedirect(route('enrollments.index'));
+
+        // Operator DITOLAK 403 untuk delete Course, delete Participant, Admin Dashboard, dan Kelola Akun Staff
+        $this->actingAs($operator)->delete(route('courses.destroy', $course))->assertStatus(403);
+        $this->actingAs($operator)->delete(route('participants.destroy', $participant))->assertStatus(403);
+        $this->actingAs($operator)->get(route('admin.dashboard'))->assertStatus(403);
+        $this->actingAs($operator)->get(route('admin.users.index'))->assertStatus(403);
+        $this->actingAs($operator)->post(route('admin.users.store'), [])->assertStatus(403);
+
+        // Operator tidak boleh menaikkan role sendiri lewat profil
+        $this->actingAs($operator)->put(route('profile.update'), [
+            'name' => 'Operator Edit',
+            'username' => 'op_staff',
+            'email' => $operator->email,
+            'role' => 'admin',
+        ])->assertRedirect(route('profile.show'));
+
+        $this->assertSame('operator', $operator->fresh()->role);
+    }
+
+    public function test_admin_can_manage_dashboard_courses_participants_and_staff_accounts(): void
     {
         $admin = User::factory()->admin()->create([
             'username' => 'superadmin',
@@ -214,7 +276,6 @@ class AuthRoleSecurityTest extends TestCase
         ]);
         $targetUser = User::factory()->create(['role' => 'user']);
 
-        // Login admin
         $this->post(route('login.process'), [
             'login' => 'superadmin',
             'password' => 'AdminSecret123!',
@@ -242,7 +303,7 @@ class AuthRoleSecurityTest extends TestCase
             'quota' => 20,
             'start_date' => '2026-12-25',
             'status' => 'closed',
-        ])->assertRedirect(route('courses.index'));
+        ])->assertRedirect(route('courses.show', $course));
 
         $this->assertSame('Administrasi Server Lanjut', $course->fresh()->name);
 
@@ -250,18 +311,21 @@ class AuthRoleSecurityTest extends TestCase
             ->assertRedirect(route('courses.index'));
         $this->assertDatabaseMissing('courses', ['id' => $course->id]);
 
-        // CRUD User
+        // Admin bisa membuat akun Operator & Admin
         $this->actingAs($admin)->post(route('admin.users.store'), [
-            'name' => 'Pengguna Baru',
-            'username' => 'penggunabaru',
-            'email' => 'baru@example.com',
-            'role' => 'user',
+            'name' => 'Operator Baru',
+            'username' => 'operatorbaru',
+            'email' => 'opbaru@example.com',
+            'role' => 'operator',
             'is_active' => '1',
-            'password' => 'UserPass123!',
-            'password_confirmation' => 'UserPass123!',
+            'password' => 'OpPass123!',
+            'password_confirmation' => 'OpPass123!',
         ])->assertRedirect(route('admin.users.index'));
 
-        $this->assertDatabaseHas('users', ['email' => 'baru@example.com']);
+        $this->assertDatabaseHas('users', [
+            'email' => 'opbaru@example.com',
+            'role' => 'operator',
+        ]);
 
         // Admin tidak bisa menghapus diri sendiri
         $this->actingAs($admin)->delete(route('admin.users.destroy', $admin))
@@ -272,5 +336,26 @@ class AuthRoleSecurityTest extends TestCase
         $this->actingAs($admin)->delete(route('admin.users.destroy', $targetUser))
             ->assertRedirect(route('admin.users.index'));
         $this->assertDatabaseMissing('users', ['id' => $targetUser->id]);
+
+        // Admin tidak bisa menghapus Course yang masih memiliki Enrollment
+        $courseWithEnrollment = $this->createCourse('open', 'REL-101');
+        $participant = Participant::create([
+            'name' => 'Peserta Relasi',
+            'email' => 'relasi@example.com',
+            'phone' => '081234567899',
+        ]);
+        \App\Models\Enrollment::create([
+            'participant_id' => $participant->id,
+            'course_id' => $courseWithEnrollment->id,
+            'status' => 'registered',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('courses.destroy', $courseWithEnrollment))
+            ->assertRedirect(route('courses.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('courses', ['id' => $courseWithEnrollment->id]);
+        $this->assertDatabaseHas('participants', ['id' => $participant->id]);
     }
 }

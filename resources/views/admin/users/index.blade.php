@@ -22,6 +22,7 @@
             <select name="role" class="form-select">
                 <option value="">Semua Role</option>
                 <option value="admin" @selected($role === 'admin')>Admin</option>
+                <option value="operator" @selected($role === 'operator')>Operator</option>
                 <option value="user" @selected($role === 'user')>User</option>
             </select>
         </div>

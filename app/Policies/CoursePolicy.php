@@ -15,7 +15,7 @@ class CoursePolicy
     public function view(?User $user, Course $course): bool
     {
         if ($course->status === 'draft') {
-            return $user?->isAdmin() ?? false;
+            return $user?->isStaff() ?? false;
         }
 
         return true;
@@ -23,12 +23,12 @@ class CoursePolicy
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->isStaff();
     }
 
     public function update(User $user, Course $course): bool
     {
-        return $user->isAdmin();
+        return $user->isStaff();
     }
 
     public function delete(User $user, Course $course): bool

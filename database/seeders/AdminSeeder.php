@@ -12,16 +12,16 @@ class AdminSeeder extends Seeder
     {
         $password = env('ADMIN_SEED_PASSWORD', 'KursusKu#Admin2026!');
 
-        User::firstOrCreate(
-            ['email' => 'admin@kursusku.test'],
-            [
+        $user = User::firstOrNew(['email' => 'admin@kursusku.test']);
+        if (!$user->exists) {
+            $user->forceFill([
                 'name' => 'Administrator KursusKu',
                 'username' => 'admin',
                 'password' => Hash::make($password),
                 'role' => 'admin',
                 'is_active' => true,
                 'email_verified_at' => now(),
-            ]
-        );
+            ])->save();
+        }
     }
 }

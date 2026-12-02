@@ -13,7 +13,12 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
+<<<<<<< HEAD
      * The attributes that are mass assignable.
+=======
+     * Atribut yang dapat diisi secara massal.
+     * Field sensitif (role, is_active) tidak dimasukkan ke fillable untuk mencegah mass assignment.
+>>>>>>> 2583089 (uas-pertemuan-15)
      *
      * @var list<string>
      */
@@ -23,6 +28,7 @@ class User extends Authenticatable
         'email',
         'username',
         'password',
+<<<<<<< HEAD
         'nomor_hp',
         'jabatan',
         'instansi',
@@ -31,6 +37,11 @@ class User extends Authenticatable
         'status',
         'last_login',
         'email_verified_at',
+=======
+        'phone',
+        'profile_photo',
+        'last_login_at',
+>>>>>>> 2583089 (uas-pertemuan-15)
     ];
 
     /**
@@ -65,10 +76,24 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+<<<<<<< HEAD
     /**
      * Check if user is dosen
      */
     public function isDosen(): bool
+=======
+    public function isOperator(): bool
+    {
+        return $this->role === 'operator';
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['admin', 'operator'], true);
+    }
+
+    public function isUser(): bool
+>>>>>>> 2583089 (uas-pertemuan-15)
     {
         return $this->role === 'dosen';
     }

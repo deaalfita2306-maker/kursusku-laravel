@@ -14,12 +14,14 @@
                     Laporan pendaftaran peserta pada program kursus berbasis relasi Eloquent MySQL.
                 </p>
             </div>
-            <div>
-                <a href="{{ route('enrollments.create') }}" class="btn btn-primary d-inline-flex align-items-center gap-2 px-3 py-2 shadow-sm">
-                    <span class="fw-bold">+</span>
-                    <span>Tambah Enrollment</span>
-                </a>
-            </div>
+            @if (auth()->user()->isStaff())
+                <div>
+                    <a href="{{ route('enrollments.create') }}" class="btn btn-purple d-inline-flex align-items-center gap-2 px-3 py-2 shadow-sm">
+                        <span class="fw-bold">+</span>
+                        <span>Tambah Enrollment</span>
+                    </a>
+                </div>
+            @endif
         </div>
 
         <!-- Table Card -->

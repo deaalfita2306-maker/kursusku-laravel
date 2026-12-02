@@ -26,7 +26,7 @@ class UserController extends Controller
             });
         }
 
-        if (in_array($role, ['admin', 'user'], true)) {
+        if (in_array($role, ['admin', 'operator', 'user'], true)) {
             $query->where('role', $role);
         }
 
@@ -47,20 +47,22 @@ class UserController extends Controller
             'username' => ['required', 'string', 'min:3', 'max:50', 'alpha_dash', 'unique:users,username'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'role' => ['required', 'in:admin,user'],
+            'role' => ['required', 'in:admin,operator,user'],
             'is_active' => ['nullable', 'boolean'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        User::create([
+        $user = new User([
             'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
-            'role' => $validated['role'],
-            'is_active' => $request->boolean('is_active', true),
             'password' => Hash::make($validated['password']),
         ]);
+        $user->forceFill([
+            'role' => $validated['role'],
+            'is_active' => $request->boolean('is_active', true),
+        ])->save();
 
         return redirect()->route('admin.users.index')
             ->with('success', 'Pengguna baru berhasil ditambahkan.');
@@ -91,7 +93,7 @@ class UserController extends Controller
                 Rule::unique('users', 'email')->ignore($user->id),
             ],
             'phone' => ['nullable', 'string', 'max:20'],
-            'role' => ['required', 'in:admin,user'],
+            'role' => ['required', 'in:admin,operator,user'],
             'is_active' => ['nullable', 'boolean'],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ]);
@@ -101,21 +103,26 @@ class UserController extends Controller
             'username' => $validated['username'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
-            'role' => $validated['role'],
-            'is_active' => $request->boolean('is_active'),
         ];
-
-        // Cegah admin menonaktifkan atau menurunkan role dirinya sendiri
-        if (Auth::id() === $user->id) {
-            $data['role'] = 'admin';
-            $data['is_active'] = true;
-        }
 
         if (!empty($validated['password'])) {
             $data['password'] = Hash::make($validated['password']);
         }
 
-        $user->update($data);
+        $role = $validated['role'];
+        $isActive = $request->boolean('is_active');
+
+        // Cegah admin menonaktifkan atau menurunkan role dirinya sendiri
+        if (Auth::id() === $user->id) {
+            $role = 'admin';
+            $isActive = true;
+        }
+
+        $user->fill($data);
+        $user->forceFill([
+            'role' => $role,
+            'is_active' => $isActive,
+        ])->save();
 
         return redirect()->route('admin.users.index')
             ->with('success', 'Data pengguna berhasil diperbarui.');

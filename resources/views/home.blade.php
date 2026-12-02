@@ -94,12 +94,31 @@
                 <p class="text-teal-100 text-base leading-relaxed max-w-md mb-12">
                     Kelola presensi, tugas, nilai, dan perkembangan mahasiswa melalui dashboard yang terintegrasi.
                 </p>
+<<<<<<< HEAD
 
                 <!-- Feature Cards -->
                 <div class="glass-card rounded-2xl p-6 max-w-sm animate-float">
                     <div class="flex items-center justify-between mb-5">
                         <span class="text-xs font-semibold uppercase tracking-wider text-teal-200">Ringkasan Kelas</span>
                         <span class="text-xs bg-teal-500/30 border border-teal-400/50 text-teal-200 px-3 py-1 rounded-full">● Aktif</span>
+=======
+                <div class="hero-cta">
+                    <a href="#katalog" class="btn btn-primary">Lihat Katalog Kursus</a>
+                    @auth
+                        @if (auth()->user()->isStaff())
+                            <a href="{{ route('enrollments.create') }}" class="btn btn-outline">Pendaftaran Online</a>
+                        @else
+                            <a href="{{ route('courses.index') }}" class="btn btn-outline">Daftar Kursus</a>
+                        @endif
+                    @else
+                        <a href="{{ route('pendaftaran') }}" class="btn btn-outline">Pendaftaran Online</a>
+                    @endauth
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <span class="stat-num">6+</span>
+                        <span class="stat-label">Pilihan Kursus Relevan</span>
+>>>>>>> 2583089 (uas-pertemuan-15)
                     </div>
                     
                     <div class="space-y-3">

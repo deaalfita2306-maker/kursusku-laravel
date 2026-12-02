@@ -21,9 +21,19 @@
                 <a href="{{ route('courses.index') }}" class="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
                     <span>&larr;</span> Kembali
                 </a>
+<<<<<<< HEAD
                 <a href="{{ route('courses.edit', $course) }}" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm">
                     <span>&#9998;</span> Edit Kursus
                 </a>
+=======
+                @auth
+                    @if (auth()->user()->isStaff())
+                        <a href="{{ route('courses.edit', $course) }}" class="btn btn-purple d-inline-flex align-items-center gap-1 shadow-sm">
+                            <span>&#9998;</span> Edit Kursus
+                        </a>
+                    @endif
+                @endauth
+>>>>>>> 2583089 (uas-pertemuan-15)
             </div>
         </div>
 
@@ -75,11 +85,11 @@
                             </div>
                             <div class="col-12 col-md-4">
                                 <div class="p-3 bg-light rounded-3 border">
-                                    <small class="text-muted d-block fw-semibold mb-1">KUOTA KAPASITAS</small>
+                                    <small class="text-muted d-block fw-semibold mb-1">KUOTA &amp; PESERTA</small>
                                     <div class="fs-4 fw-bold text-dark">
-                                        {{ $course->quota }} Peserta
+                                        {{ $enrolledCount ?? $course->enrollments()->count() }} / {{ $course->quota }} Peserta
                                     </div>
-                                    <small class="text-muted">Maksimal daya tampung kelas</small>
+                                    <small class="text-muted">Sisa {{ $remainingQuota ?? $course->available_quota }} kursi tersedia</small>
                                 </div>
                             </div>
                             <div class="col-12 col-md-4">
@@ -136,9 +146,41 @@
                             <a href="{{ route('courses.index') }}" class="btn btn-outline-secondary">
                                 &larr; Kembali ke Daftar
                             </a>
+<<<<<<< HEAD
                             <a href="{{ route('courses.edit', $course) }}" class="btn btn-primary shadow-sm">
                                 &#9998; Edit Kursus
                             </a>
+=======
+                            @guest
+                                @if ($course->status === 'open')
+                                    <a href="{{ route('login') }}" class="btn btn-purple shadow-sm">
+                                        Login untuk Daftar Kursus
+                                    </a>
+                                @endif
+                            @endguest
+                            @auth
+                                @if (auth()->user()->isStaff())
+                                    <a href="{{ route('courses.edit', $course) }}" class="btn btn-purple shadow-sm">
+                                        &#9998; Edit Kursus
+                                    </a>
+                                @elseif ($isEnrolled)
+                                    <span class="badge bg-success-subtle text-success border border-success px-3 py-2">
+                                        &#10003; Anda Sudah Terdaftar
+                                    </span>
+                                @elseif ($course->status === 'open' && $course->available_quota > 0)
+                                    <form method="POST" action="{{ route('courses.enroll', $course) }}" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-purple shadow-sm">
+                                            Daftar Kursus Ini
+                                        </button>
+                                    </form>
+                                @else
+                                    <span class="badge bg-secondary-subtle text-secondary border px-3 py-2">
+                                        Pendaftaran Tidak Tersedia
+                                    </span>
+                                @endif
+                            @endauth
+>>>>>>> 2583089 (uas-pertemuan-15)
                         </div>
                     </div>
                 </div>

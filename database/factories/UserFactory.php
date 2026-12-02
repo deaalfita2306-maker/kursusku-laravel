@@ -33,6 +33,23 @@ class UserFactory extends Factory
         ];
     }
 
+<<<<<<< HEAD
+=======
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'admin',
+        ]);
+    }
+
+    public function operator(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'operator',
+        ]);
+    }
+
+>>>>>>> 2583089 (uas-pertemuan-15)
     /**
      * Indicate that the model's email address should be unverified.
      */

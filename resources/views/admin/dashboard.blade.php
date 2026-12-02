@@ -4,19 +4,37 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div>
+    <div class="row align-items-lg-center g-3 mb-4">
+        <div class="col-lg-6">
             <span class="badge bg-purple text-white px-3 py-2 mb-2">Panel Administrator</span>
             <h1 class="h3 fw-bold mb-1">Dashboard Admin KursusKu</h1>
             <p class="text-muted mb-0">Ringkasan pengguna, kursus, dan aktivitas pendaftaran sistem.</p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('courses.create') }}" class="btn btn-purple">
-                <i class="bi bi-plus-lg me-1"></i>Tambah Kursus
-            </a>
-            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-purple">
-                <i class="bi bi-people me-1"></i>Kelola Pengguna
-            </a>
+        <div class="col-lg-6">
+            <div class="bg-white border-0 shadow-sm rounded-4 p-3">
+                <div class="row row-cols-1 row-cols-sm-2 g-2">
+                    <div class="col">
+                        <a href="{{ route('courses.create') }}" class="btn btn-purple w-100 d-inline-flex align-items-center justify-content-center gap-2 py-2 px-3 fw-medium">
+                            <i class="bi bi-plus-circle"></i><span>Tambah Kursus</span>
+                        </a>
+                    </div>
+                    <div class="col">
+                        <a href="{{ route('participants.index') }}" class="btn btn-outline-purple w-100 d-inline-flex align-items-center justify-content-center gap-2 py-2 px-3 fw-medium">
+                            <i class="bi bi-person-badge"></i><span>Kelola Participant</span>
+                        </a>
+                    </div>
+                    <div class="col">
+                        <a href="{{ route('enrollments.create') }}" class="btn btn-outline-purple w-100 d-inline-flex align-items-center justify-content-center gap-2 py-2 px-3 fw-medium">
+                            <i class="bi bi-journal-plus"></i><span>Tambah Enrollment</span>
+                        </a>
+                    </div>
+                    <div class="col">
+                        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-purple w-100 d-inline-flex align-items-center justify-content-center gap-2 py-2 px-3 fw-medium">
+                            <i class="bi bi-people"></i><span>Kelola Akun Staff</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 

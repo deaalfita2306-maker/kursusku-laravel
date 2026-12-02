@@ -16,7 +16,7 @@ return new class extends Migration
                 $table->string('username', 50)->nullable()->unique()->after('name');
             }
             if (!Schema::hasColumn('users', 'role')) {
-                $table->enum('role', ['admin', 'user'])->default('user')->after('password');
+                $table->enum('role', ['admin', 'operator', 'user'])->default('user')->after('password');
             }
             if (!Schema::hasColumn('users', 'phone')) {
                 $table->string('phone', 20)->nullable()->after('role');

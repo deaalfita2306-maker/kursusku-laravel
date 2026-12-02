@@ -10,6 +10,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+<<<<<<< HEAD
         User::create([
             'name' => 'Administrator',
             'nama_lengkap' => 'Administrator KursusKu',
@@ -20,6 +21,28 @@ class DatabaseSeeder extends Seeder
             'instansi' => 'KursusKu',
             'role' => 'admin',
             'status' => 'Aktif',
+=======
+        $this->call([
+            AdminSeeder::class,
+            OperatorSeeder::class,
+        ]);
+
+        $user = User::firstOrNew(['email' => 'user@kursusku.test']);
+        if (!$user->exists) {
+            $user->forceFill([
+                'name' => 'Peserta KursusKu',
+                'username' => 'peserta',
+                'password' => Hash::make('KursusKu#User2026!'),
+                'role' => 'user',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ])->save();
+        }
+
+        $this->call([
+            CourseSeeder::class,
+            ParticipantSeeder::class,
+>>>>>>> 2583089 (uas-pertemuan-15)
         ]);
     }
 }

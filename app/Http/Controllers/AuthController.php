@@ -47,9 +47,11 @@ class AuthController extends Controller
             $request->session()->regenerate();
             $user->forceFill(['last_login_at' => now()])->save();
 
-            $defaultRedirect = $user->isAdmin()
-                ? route('admin.dashboard')
-                : route('dashboard');
+            $defaultRedirect = match (true) {
+                $user->isAdmin() => route('admin.dashboard'),
+                $user->isOperator() => route('operator.dashboard'),
+                default => route('dashboard'),
+            };
 
             return redirect()->intended($defaultRedirect)
                 ->with('success', 'Login berhasil! Selamat datang, ' . $user->name . '.');
@@ -86,16 +88,18 @@ class AuthController extends Controller
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
         ]);
 
-        $user = User::create([
+        $user = new User([
             'name' => $validated['name'],
             'username' => $validated['username'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
-            'role' => 'user',
-            'is_active' => true,
             'last_login_at' => now(),
         ]);
+        $user->forceFill([
+            'role' => 'user',
+            'is_active' => true,
+        ])->save();
 
         Auth::login($user);
         $request->session()->regenerate();

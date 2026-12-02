@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Participant;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -93,6 +94,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_01_create_form_renders_both_dropdowns_from_database(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $participant = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',
@@ -137,6 +139,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_02_empty_participant_is_rejected(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $course = Course::create([
             'code' => 'LRV-101',
             'name' => 'Laravel Dasar',
@@ -160,6 +163,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_03_empty_course_is_rejected(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $participant = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',
@@ -180,6 +184,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_04_alya_enrolls_laravel_dasar_succeeds_with_registered_status(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $alya = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',
@@ -216,6 +221,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_05_duplicate_enrollment_same_participant_and_course_is_rejected(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $alya = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',
@@ -253,6 +259,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_06_same_participant_different_course_succeeds(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $alya = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',
@@ -303,6 +310,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_07_different_participant_same_course_succeeds(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $alya = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',
@@ -350,6 +358,7 @@ class EnrollmentTest extends TestCase
      */
     public function test_sc_08_index_displays_relational_report_accurately(): void
     {
+        $this->actingAs(User::factory()->admin()->create());
         $alya = Participant::create([
             'name' => 'Alya Rahma',
             'email' => 'alya@example.test',

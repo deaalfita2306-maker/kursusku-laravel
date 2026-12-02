@@ -9,7 +9,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Participant extends Model
 {
     protected $fillable = [
+<<<<<<< HEAD
         'name', 'email', 'phone',
+=======
+        'name',
+        'email',
+        'phone',
+        'photo',
+>>>>>>> 2583089 (uas-pertemuan-15)
     ];
 
     public function enrollments(): HasMany {
