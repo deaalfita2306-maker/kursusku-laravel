@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Course;
-use App\Models\Participant;
-use App\Models\Enrollment;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $data = [
-            'totalCourses'      => Course::count(),
-            'totalParticipants' => Participant::count(),
-            'activeEnrollments' => Enrollment::where('status', 'active')->count(),
-            'attendanceRate'    => 0, // sesuaikan dengan logika kamu
-            'activities'        => [], // sesuaikan dengan model activity
+        if (!$request->session()->has('user')) {
+            return redirect()->route('login');
+        }
+
+        $stats = [
+            ['icon' => '📖', 'value' => '24',  'label' => 'Total Course'],
+            ['icon' => '👥', 'value' => '156', 'label' => 'Total Participant'],
+            ['icon' => '📋', 'value' => '89',  'label' => 'Enrollment Aktif'],
+            ['icon' => '✅', 'value' => '98%', 'label' => 'Tingkat Kehadiran'],
         ];
 
-        return view('dashboard', $data);
+        $activities = [
+            ['icon' => '+',  'text' => 'Course baru "Pemrograman Web" ditambahkan',              'time' => '2 jam yang lalu'],
+            ['icon' => '👥', 'text' => '15 mahasiswa baru enrolled ke course "Basis Data"', 'time' => '5 jam yang lalu'],
+        ];
+
+        return view('dashboard', compact('stats', 'activities'));
     }
 }

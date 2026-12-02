@@ -2,47 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Course;
-use App\Models\Enrollment;
-use App\Models\Participant;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 class EnrollmentController extends Controller
 {
-    public function create()
+    public function index(Request $request)
     {
-        $participants = Participant::orderBy('name')->get();
-        $courses = Course::where('status', 'active')->orderBy('name')->get();
+        if (!$request->session()->has('user')) {
+            return redirect()->route('login');
+        }
 
-        return view('enrollments.create', compact('participants', 'courses')); // <-- WAJIB 'enrollments.create'
-    }
+        $dates = ['24 Nov 2026','23 Nov 2026','22 Nov 2026','21 Nov 2026','20 Nov 2026','19 Nov 2026','18 Nov 2026'];
+        $enrollments = [];
 
-    public function store(Request $request)
-    {
-        $data = $request->validate([
-            'participant_id' => ['required', 'exists:participants,id'],
-            'course_id' => [
-                'required',
-                'exists:courses,id',
-                Rule::unique('enrollments')->where(
-                    fn ($query) => $query->where('participant_id', $request->participant_id)
-                ),
-            ],
-        ], [
-            'course_id.unique' => 'Participant ini sudah terdaftar pada course tersebut.',
-        ]);
+        for ($i = 1; $i <= 7; $i++) {
+            $enrollments[] = [
+                'course' => "Course {$i}",
+                'detail' => "Mahasiswa {$i} enrolled pada {$dates[$i - 1]}",
+                'status' => 'Aktif',
+            ];
+        }
 
-        $data['status'] = 'registered';
-        Enrollment::create($data);
-
-        return redirect()->route('enrollments.index')
-            ->with('success', 'Enrollment berhasil disimpan.');
-    }
-
-    public function index()
-    {
-        $enrollments = Enrollment::with(['participant', 'course'])->latest()->get();
-        return view('enrollments.index', compact('enrollments'));
+        return view('enrollment', compact('enrollments'));
     }
 }

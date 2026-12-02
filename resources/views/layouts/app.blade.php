@@ -3,29 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') - KursusKu</title>
-    
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- Tailwind CSS (via Vite atau CDN) -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #fdf4f7;
+    <title>@yield('title', 'KurusKu')</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50:'#fdf2f8',100:'#fce7f3',200:'#fbcfe8',300:'#f9a8d4',
+                            400:'#f472b6',500:'#ec4899',600:'#db2777',700:'#be185d',
+                            800:'#9d174d',900:'#831843',
+                        }
+                    }
+                }
+            }
         }
-    </style>
+    </script>
 </head>
-<body class="min-h-screen">
+<body class="bg-brand-50 min-h-screen font-sans">
 
-    {{-- Navbar --}}
-    @include('components.navbar')
+    @include('layouts.navigation')
 
-    {{-- Main Content --}}
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="max-w-7xl mx-auto px-6 py-10">
         @yield('content')
     </main>
 
