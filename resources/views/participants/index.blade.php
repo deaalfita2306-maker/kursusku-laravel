@@ -1,123 +1,106 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Participant — KursusKu')
+@section('title', 'Kelola Participant - KursusKu')
 
 @section('content')
 <div class="container py-5">
-    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <span class="badge bg-purple-subtle text-purple px-3 py-2 mb-2">Data Peserta</span>
-            <h1 class="h3 fw-bold mb-1">Daftar Participant</h1>
-            <p class="text-muted small mb-0">Kelola data peserta pelatihan yang terdaftar di KursusKu.</p>
+            <h1 class="h3 mb-1" style="color: var(--color-deep-purple); font-weight: 700;">Daftar Participant</h1>
+            <p class="text-muted mb-0">Kelola data peserta, informasi kontak, foto, dan riwayat enrollment.</p>
         </div>
-        @if (auth()->user()->isStaff())
-            <a href="{{ route('participants.create') }}" class="btn btn-purple">
-                <i class="bi bi-person-plus me-1"></i>Tambah Participant
-            </a>
-        @endif
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('reports.participants.csv', ['search' => request('q')]) }}" class="btn btn-outline-success">Export CSV</a>
+            <a href="{{ route('reports.participants.pdf', ['search' => request('q')]) }}" class="btn btn-outline-danger">Export PDF</a>
+            <a href="{{ route('participants.create') }}" class="btn btn-kursusku-primary">+ Tambah Participant</a>
+        </div>
     </div>
 
-    <form method="GET" action="{{ route('participants.index') }}" class="row g-2 mb-4">
-        <div class="col-md-8">
-            <input type="search" name="q" value="{{ $search }}" class="form-control" placeholder="Cari nama, email, atau nomor HP...">
+    <div class="card card-kursusku mb-4">
+        <div class="card-body py-3">
+            <form method="GET" action="{{ route('participants.index') }}" class="row g-2 align-items-end">
+                <div class="col-12 col-md-8">
+                    <label for="q" class="form-label small fw-semibold mb-1" style="color: var(--color-deep-purple);">Cari Participant</label>
+                    <input type="text" id="q" name="q" value="{{ $q ?? '' }}" class="form-control" placeholder="Cari berdasarkan nama, email, atau nomor HP...">
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-kursusku-primary flex-grow-1">Cari</button>
+                    <a href="{{ route('participants.index') }}" class="btn btn-outline-kursusku">Reset</a>
+                </div>
+            </form>
         </div>
-        <div class="col-md-4 d-flex gap-2">
-            <button type="submit" class="btn btn-purple">Cari</button>
-            <a href="{{ route('participants.index') }}" class="btn btn-outline-secondary">Reset</a>
-        </div>
-    </form>
+    </div>
 
-    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th class="px-3 py-3" style="width: 60px">No</th>
-                        <th class="px-3 py-3">Foto</th>
-                        <th class="px-3 py-3">Nama</th>
-                        <th class="px-3 py-3">Email</th>
-                        <th class="px-3 py-3">Nomor HP</th>
-                        <th class="px-3 py-3 text-center">Enrollment</th>
-                        <th class="px-3 py-3 text-end" style="min-width: 190px;">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($participants as $participant)
+    <div class="card card-kursusku">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background-color: var(--color-lavender); color: var(--color-deep-purple);">
                         <tr>
-                            <td class="px-3 py-3">{{ $participants->firstItem() + $loop->index }}</td>
-                            <td class="px-3 py-3">
-                                @if ($participant->photo)
-                                    <img src="{{ asset('storage/' . $participant->photo) }}" alt="Foto {{ $participant->name }}" class="rounded-circle object-fit-cover border" style="width: 40px; height: 40px;">
-                                @else
-                                    <div class="rounded-circle bg-purple-subtle text-purple d-inline-flex align-items-center justify-content-center fw-bold" style="width: 40px; height: 40px;">
-                                        {{ strtoupper(substr($participant->name, 0, 1)) }}
-                                    </div>
-                                @endif
-                            </td>
-                            <td class="px-3 py-3 fw-semibold">{{ $participant->name }}</td>
-                            <td class="px-3 py-3 text-secondary">{{ $participant->email }}</td>
-                            <td class="px-3 py-3 text-secondary">{{ $participant->phone ?? '-' }}</td>
-                            <td class="px-3 py-3 text-center">
-                                <span class="badge bg-primary-subtle text-primary border border-primary">
-                                    {{ $participant->enrollments_count }} Kursus
-                                </span>
-                            </td>
-                            <td class="px-3 py-3 text-end text-nowrap">
-                                <div class="d-none d-md-inline-flex align-items-center justify-content-end gap-2 flex-nowrap">
-                                    <a href="{{ route('participants.edit', $participant) }}" class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1">
-                                        <i class="bi bi-pencil-square"></i><span>Edit</span>
-                                    </a>
-                                    @if (auth()->user()->isAdmin())
-                                        <form action="{{ route('participants.destroy', $participant) }}" method="POST" class="d-inline m-0" onsubmit="return confirm('Yakin ingin menghapus participant {{ $participant->name }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1">
-                                                <i class="bi bi-trash"></i><span>Hapus</span>
-                                            </button>
-                                        </form>
+                            <th class="py-3 px-3 text-center" style="width: 60px;">No</th>
+                            <th class="py-3 px-3" style="width: 70px;">Foto</th>
+                            <th class="py-3 px-3">Nama &amp; Email</th>
+                            <th class="py-3 px-3">Nomor HP</th>
+                            <th class="py-3 px-3 text-center">Enrollment</th>
+                            <th class="py-3 px-3 text-center" style="width: 210px;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($participants as $participant)
+                            <tr>
+                                <td class="py-3 px-3 text-center text-muted fw-semibold">
+                                    {{ $participants->firstItem() + $loop->index }}
+                                </td>
+                                <td class="py-3 px-3">
+                                    @if ($participant->photoUrl())
+                                        <img src="{{ $participant->photoUrl() }}" alt="{{ $participant->name }}" class="rounded-circle object-fit-cover" style="width: 44px; height: 44px; border: 1px solid var(--color-border);">
+                                    @else
+                                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold" style="width: 44px; height: 44px; background-color: var(--color-lavender); color: var(--color-deep-purple);">
+                                            {{ strtoupper(substr($participant->name, 0, 1)) }}
+                                        </div>
                                     @endif
-                                </div>
-
-                                <div class="dropdown d-inline-block d-md-none">
-                                    <button class="btn btn-sm btn-outline-purple dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        Aksi
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                        <li>
-                                            <a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('participants.edit', $participant) }}">
-                                                <i class="bi bi-pencil-square text-warning"></i> Edit
-                                            </a>
-                                        </li>
+                                </td>
+                                <td class="py-3 px-3">
+                                    <div class="fw-bold" style="color: var(--color-deep-purple);">{{ $participant->name }}</div>
+                                    <div class="small text-muted">{{ $participant->email }}</div>
+                                </td>
+                                <td class="py-3 px-3 text-muted">{{ $participant->phone ?: '-' }}</td>
+                                <td class="py-3 px-3 text-center">
+                                    <span class="badge bg-secondary">{{ $participant->enrollments_count }} Kursus</span>
+                                </td>
+                                <td class="py-3 px-3 text-center">
+                                    <div class="d-inline-flex align-items-center gap-1">
+                                        <a href="{{ route('participants.show', $participant) }}" class="btn btn-sm btn-outline-kursusku py-1 px-2">Detail</a>
+                                        <a href="{{ route('participants.edit', $participant) }}" class="btn btn-sm btn-kursusku-primary py-1 px-2">Edit</a>
                                         @if (auth()->user()->isAdmin())
-                                            <li><hr class="dropdown-divider"></li>
-                                            <li>
-                                                <form action="{{ route('participants.destroy', $participant) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus participant {{ $participant->name }}?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="dropdown-item text-danger d-flex align-items-center gap-2">
-                                                        <i class="bi bi-trash"></i> Hapus
-                                                    </button>
-                                                </form>
-                                            </li>
+                                            <form method="POST" action="{{ route('participants.destroy', $participant) }}" onsubmit="return confirm('Hapus participant ini?')" class="d-inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2">Hapus</button>
+                                            </form>
                                         @endif
-                                    </ul>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center text-muted py-5">
-                                Belum ada data participant.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="py-5 text-center text-muted">Belum ada data participant yang sesuai.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
-
-    <div class="mt-3">
-        {{ $participants->links() }}
+        @if ($participants->hasPages())
+            <div class="card-footer bg-white border-top py-3 px-3 d-flex justify-content-between align-items-center">
+                <div class="small text-muted">
+                    Menampilkan {{ $participants->firstItem() }}–{{ $participants->lastItem() }} dari {{ $participants->total() }} participant
+                </div>
+                <div class="kursusku-pagination">
+                    {{ $participants->links() }}
+                </div>
+            </div>
+        @endif
     </div>
 </div>
 @endsection

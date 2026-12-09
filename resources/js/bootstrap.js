@@ -1,1 +1,3 @@
-import 'bootstrap';
+/**
+ * Inisialisasi dasar JavaScript aplikasi KursusKu
+ */

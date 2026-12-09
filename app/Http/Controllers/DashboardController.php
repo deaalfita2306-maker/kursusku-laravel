@@ -2,92 +2,140 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
+use App\Models\Enrollment;
+use App\Models\Participant;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-        if (!$request->session()->has('user')) {
-            return redirect()->route('login');
+        $user = $request->user();
+
+        if ($user->isAdmin()) {
+            return $this->admin($request);
         }
 
-<<<<<<< HEAD
-        $stats = [
-            ['icon' => '📖', 'value' => '24',  'label' => 'Total Course'],
-            ['icon' => '👥', 'value' => '156', 'label' => 'Total Participant'],
-            ['icon' => '📋', 'value' => '89',  'label' => 'Enrollment Aktif'],
-            ['icon' => '✅', 'value' => '98%', 'label' => 'Tingkat Kehadiran'],
-        ];
-=======
         if ($user->isOperator()) {
-            return redirect()->route('operator.dashboard');
+            return $this->operator($request);
         }
 
         $participant = Participant::where('email', $user->email)->first();
         $myEnrollments = $participant
-            ? Enrollment::with('course')
-                ->where('participant_id', $participant->id)
-                ->latest()
-                ->get()
+            ? $participant->enrollments()->with('course')->latest()->get()
             : collect();
->>>>>>> 2583089 (uas-pertemuan-15)
 
-        $activities = [
-            ['icon' => '+',  'text' => 'Course baru "Pemrograman Web" ditambahkan',              'time' => '2 jam yang lalu'],
-            ['icon' => '👥', 'text' => '15 mahasiswa baru enrolled ke course "Basis Data"', 'time' => '5 jam yang lalu'],
+        $stats = [
+            'totalCourses' => Course::where('status', 'open')->count(),
+            'openCourses' => Course::where('status', 'open')->count(),
+            'myEnrollmentsCount' => $myEnrollments->count(),
         ];
 
-        return view('dashboard', compact('stats', 'activities'));
+        return view('dashboard.index', compact('user', 'stats', 'myEnrollments'));
     }
-<<<<<<< HEAD
-}
-=======
 
-    public function admin()
+    public function admin(Request $request): View
     {
-        $totalUsers = User::count();
-        $totalAdmins = User::where('role', 'admin')->count();
-        $totalRegularUsers = User::where('role', 'user')->count();
-        $totalCourses = Course::count();
-        $openCourses = Course::where('status', 'open')->count();
-        $totalParticipants = Participant::count();
-        $totalEnrollments = Enrollment::count();
+        $user = $request->user();
+        abort_unless($user?->isAdmin(), 403);
 
-        $recentUsers = User::latest()->take(5)->get();
-        $recentEnrollments = Enrollment::with(['participant', 'course'])->latest()->take(5)->get();
+        $stats = [
+            'totalCourses' => Course::count(),
+            'openCourses' => Course::where('status', 'open')->count(),
+            'closedCourses' => Course::where('status', 'closed')->count(),
+            'draftCourses' => Course::where('status', 'draft')->count(),
+            'totalParticipants' => Participant::count(),
+            'totalEnrollments' => Enrollment::count(),
+            'totalUsers' => User::count(),
+            'staffUsers' => User::whereIn('role', ['admin', 'operator'])->count(),
+        ];
+
+        $recentEnrollments = Enrollment::with(['participant', 'course'])
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        $totalQuota = (int) Course::sum('quota');
+        $mostPopularCourse = Course::withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->first();
+
+        $analytics = [
+            'enrollmentsThisMonth' => Enrollment::whereYear('created_at', now()->year)
+                ->whereMonth('created_at', now()->month)
+                ->count(),
+            'mostPopularCourse' => $mostPopularCourse && $mostPopularCourse->enrollments_count > 0
+                ? $mostPopularCourse->name
+                : '-',
+            'avgEnrollmentPerCourse' => $stats['totalCourses'] > 0
+                ? round($stats['totalEnrollments'] / $stats['totalCourses'], 1)
+                : 0,
+            'quotaUtilization' => $totalQuota > 0
+                ? round(($stats['totalEnrollments'] / $totalQuota) * 100, 1)
+                : 0,
+        ];
+
+        $courseStats = Course::withCount('enrollments')
+            ->orderByDesc('enrollments_count')
+            ->limit(10)
+            ->get();
+
+        $courseChartLabels = $courseStats->pluck('name')->values();
+        $courseChartValues = $courseStats->pluck('enrollments_count')->values();
+
+        $trendLabels = collect();
+        $trendValues = collect();
+        $rawTrend = Enrollment::select(
+            DB::raw("DATE_FORMAT(created_at, '%Y-%m') as ym"),
+            DB::raw('COUNT(*) as total')
+        )
+            ->where('created_at', '>=', now()->subMonths(5)->startOfMonth())
+            ->groupBy('ym')
+            ->pluck('total', 'ym');
+
+        for ($i = 5; $i >= 0; $i--) {
+            $month = Carbon::now()->subMonths($i);
+            $ym = $month->format('Y-m');
+            $trendLabels->push($month->translatedFormat('M Y'));
+            $trendValues->push((int) ($rawTrend[$ym] ?? 0));
+        }
 
         return view('admin.dashboard', compact(
-            'totalUsers',
-            'totalAdmins',
-            'totalRegularUsers',
-            'totalCourses',
-            'openCourses',
-            'totalParticipants',
-            'totalEnrollments',
-            'recentUsers',
-            'recentEnrollments'
+            'user',
+            'stats',
+            'recentEnrollments',
+            'analytics',
+            'courseChartLabels',
+            'courseChartValues',
+            'trendLabels',
+            'trendValues'
         ));
     }
 
-    public function operator()
+    public function operator(Request $request): View
     {
-        $totalCourses = Course::count();
-        $openCourses = Course::where('status', 'open')->count();
-        $totalParticipants = Participant::count();
-        $totalEnrollments = Enrollment::count();
+        $user = $request->user();
+        abort_unless($user?->isOperator(), 403);
 
-        $recentCourses = Course::latest()->take(5)->get();
-        $recentEnrollments = Enrollment::with(['participant', 'course'])->latest()->take(5)->get();
+        $stats = [
+            'totalCourses' => Course::count(),
+            'openCourses' => Course::where('status', 'open')->count(),
+            'closedCourses' => Course::where('status', 'closed')->count(),
+            'draftCourses' => Course::where('status', 'draft')->count(),
+            'totalParticipants' => Participant::count(),
+            'totalEnrollments' => Enrollment::count(),
+        ];
 
-        return view('operator.dashboard', compact(
-            'totalCourses',
-            'openCourses',
-            'totalParticipants',
-            'totalEnrollments',
-            'recentCourses',
-            'recentEnrollments'
-        ));
+        $recentEnrollments = Enrollment::with(['participant', 'course'])
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return view('operator.dashboard', compact('user', 'stats', 'recentEnrollments'));
     }
 }
->>>>>>> 2583089 (uas-pertemuan-15)

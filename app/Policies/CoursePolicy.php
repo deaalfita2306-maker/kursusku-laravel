@@ -14,11 +14,11 @@ class CoursePolicy
 
     public function view(?User $user, Course $course): bool
     {
-        if ($course->status === 'draft') {
-            return $user?->isStaff() ?? false;
+        if ($user?->isStaff()) {
+            return true;
         }
 
-        return true;
+        return $course->status === 'open';
     }
 
     public function create(User $user): bool

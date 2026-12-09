@@ -2,41 +2,46 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreCourseRequest;
+use App\Http\Requests\UpdateCourseRequest;
+use App\Models\ActivityLog;
+use App\Models\Course;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CourseController extends Controller
 {
     public function index(Request $request)
     {
-<<<<<<< HEAD
-        if (!$request->session()->has('user')) {
-            return redirect()->route('login');
-=======
-        $search = trim((string) ($request->query('q') ?? $request->query('search') ?? ''));
-        $status = strtolower(trim((string) $request->query('status', '')));
+        $isStaff = (bool) $request->user()?->isStaff();
+        $q = trim((string) $request->query('q', ''));
+        $rawStatus = $request->query('status');
+        $allowedStatuses = $isStaff ? ['open', 'closed', 'draft'] : ['open'];
+        $status = in_array($rawStatus, $allowedStatuses, true) ? $rawStatus : null;
 
-        $query = Course::query();
+        $query = Course::query()->withCount('enrollments');
 
-        if (!Auth::check() || !Auth::user()->isStaff()) {
-            $query->where('status', '!=', 'draft');
->>>>>>> 2583089 (uas-pertemuan-15)
+        if (! $isStaff) {
+            $query->where('status', 'open');
+        } elseif ($status !== null) {
+            $query->where('status', $status);
         }
 
-        $courses = [];
-        for ($i = 1; $i <= 6; $i++) {
-            $courses[] = [
-                'id'          => $i,
-                'name'        => "Course {$i}",
-                'description' => 'Deskripsi singkat tentang course ini dan materi yang diajarkan.',
-                'participants'=> 24,
-            ];
+        if ($q !== '') {
+            $query->where(function ($subQuery) use ($q) {
+                $subQuery->where('code', 'like', "%{$q}%")
+                    ->orWhere('name', 'like', "%{$q}%");
+            });
         }
 
-        return view('course', compact('courses'));
+        $courses = $query->latest()->paginate(10)->withQueryString();
+
+        if ($request->ajax()) {
+            return view('courses._table', compact('courses', 'q', 'status'));
+        }
+
+        return view('courses.index', compact('courses', 'q', 'status'));
     }
-<<<<<<< HEAD
-}
-=======
 
     public function create()
     {
@@ -45,48 +50,25 @@ class CourseController extends Controller
         return view('courses.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreCourseRequest $request)
     {
         Gate::authorize('create', Course::class);
 
-        $request->merge([
-            'status' => strtolower((string) $request->input('status', 'draft')),
-        ]);
+        $course = Course::create($request->validated());
 
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:20', 'unique:courses,code'],
-            'name' => ['required', 'string', 'min:3', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'fee' => ['required', 'integer', 'min:0'],
-            'quota' => ['required', 'integer', 'between:1,500'],
-            'start_date' => ['required', 'date'],
-            'status' => ['required', 'in:draft,open,closed'],
-        ]);
+        ActivityLog::record('CREATE', 'Course', $course->id, "Menambahkan Course {$course->code} - {$course->name}");
 
-        Course::create($validated);
-
-        return redirect()->route('courses.index')
-            ->with('success', 'Kursus berhasil ditambahkan!');
+        return to_route('courses.index')
+            ->with('success', 'Kursus berhasil ditambahkan.');
     }
 
     public function show(Course $course)
     {
         Gate::authorize('view', $course);
 
-        $isEnrolled = false;
-        if (Auth::check()) {
-            $participant = Participant::where('email', Auth::user()->email)->first();
-            if ($participant) {
-                $isEnrolled = Enrollment::where('participant_id', $participant->id)
-                    ->where('course_id', $course->id)
-                    ->exists();
-            }
-        }
+        $course->loadCount('enrollments');
 
-        $enrolledCount = $course->enrollments()->count();
-        $remainingQuota = max(0, $course->quota - $enrolledCount);
-
-        return view('courses.show', compact('course', 'isEnrolled', 'enrolledCount', 'remainingQuota'));
+        return view('courses.show', compact('course'));
     }
 
     public function edit(Course $course)
@@ -96,71 +78,34 @@ class CourseController extends Controller
         return view('courses.edit', compact('course'));
     }
 
-    public function update(Request $request, Course $course)
+    public function update(UpdateCourseRequest $request, Course $course)
     {
         Gate::authorize('update', $course);
 
-        $request->merge([
-            'status' => strtolower((string) $request->input('status', $course->status)),
-        ]);
+        $course->update($request->validated());
 
-        $validated = $request->validate([
-            'code' => [
-                'required',
-                'string',
-                'max:20',
-                Rule::unique('courses', 'code')->ignore($course->id),
-            ],
-            'name' => ['required', 'string', 'min:3', 'max:120'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'fee' => ['required', 'integer', 'min:0'],
-            'quota' => ['required', 'integer', 'between:1,500'],
-            'start_date' => ['required', 'date'],
-            'status' => ['required', 'in:draft,open,closed'],
-        ]);
+        ActivityLog::record('UPDATE', 'Course', $course->id, "Memperbarui Course {$course->code} - {$course->name}");
 
-        $course->update($validated);
-
-        return redirect()->route('courses.show', $course)
-            ->with('success', 'Data kursus berhasil diperbarui!');
+        return to_route('courses.show', $course)
+            ->with('success', 'Kursus berhasil diperbarui.');
     }
 
     public function destroy(Course $course)
     {
         Gate::authorize('delete', $course);
 
-        $enrolledCount = $course->enrollments()->count();
-        if ($enrolledCount > 0) {
-            return redirect()->route('courses.index')
-                ->with('error', "Kursus '{$course->name}' tidak dapat dihapus karena masih memiliki {$enrolledCount} data enrollment peserta.");
+        if ($course->enrollments()->exists()) {
+            return to_route('courses.index')
+                ->with('error', 'Kursus tidak dapat dihapus karena masih memiliki data enrollment peserta.');
         }
 
-        $courseName = $course->name;
+        $courseId = $course->id;
+        $courseLabel = "{$course->code} - {$course->name}";
         $course->delete();
 
-        return redirect()->route('courses.index')
-            ->with('success', "Kursus '{$courseName}' berhasil dihapus dari database!");
-    }
+        ActivityLog::record('DELETE', 'Course', $courseId, "Menghapus Course {$courseLabel}");
 
-    public function availability(string $course)
-    {
-        $courseModel = Course::where('id', $course)
-            ->orWhere('code', $course)
-            ->firstOrFail();
-
-        $enrolledCount = $courseModel->enrollments()->count();
-        $remaining = max(0, $courseModel->quota - $enrolledCount);
-
-        return response()->json([
-            'id' => $courseModel->id,
-            'code' => $courseModel->code,
-            'name' => $courseModel->name,
-            'status' => $courseModel->status,
-            'available' => $remaining > 0 && $courseModel->status === 'open',
-            'quota' => $courseModel->quota,
-            'enrolled' => $enrolledCount,
-            'remaining' => $remaining,
-        ]);
+        return to_route('courses.index')
+            ->with('success', 'Kursus berhasil dihapus.');
     }
 }
->>>>>>> 2583089 (uas-pertemuan-15)

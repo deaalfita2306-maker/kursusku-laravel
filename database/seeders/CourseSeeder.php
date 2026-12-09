@@ -2,153 +2,93 @@
 
 namespace Database\Seeders;
 
-use App\Models\Course;
 use Illuminate\Database\Seeder;
+use App\Models\Course;
 
 class CourseSeeder extends Seeder
 {
+    /**
+     * Run the database seeds.
+     */
     public function run(): void
     {
         $courses = [
             [
-                'code' => 'CRS001',
-                'name' => 'Web Development Fundamentals',
-                'description' => 'Pembelajaran dasar pengembangan website menggunakan HTML, CSS, dan JavaScript.',
-                'fee' => 450000,
-                'quota' => 30,
+                'code' => 'WEB-101',
+                'name' => 'Web Dasar',
+                'description' => 'Mempelajari dasar HTML5, CSS3, dan konsep dasar web modern.',
+                'fee' => 300000,
+                'quota' => 25,
+                'start_date' => '2026-12-01',
+                'status' => 'open',
+            ],
+            [
+                'code' => 'PHP-101',
+                'name' => 'PHP Fundamental',
+                'description' => 'Sintaks dasar PHP, kontrol alur, fungsi, pemrosesan formulir, dan penanganan data.',
+                'fee' => 400000,
+                'quota' => 25,
+                'start_date' => '2026-12-05',
+                'status' => 'open',
+            ],
+            [
+                'code' => 'LRV-101',
+                'name' => 'Laravel Dasar',
+                'description' => 'Arsitektur MVC, Blade templating, routing, controller, Eloquent ORM, dan migrasi.',
+                'fee' => 500000,
+                'quota' => 20,
                 'start_date' => '2026-12-10',
                 'status' => 'open',
             ],
             [
-                'code' => 'CRS002',
-                'name' => 'Full Stack Web Development',
-                'description' => 'Pembelajaran pengembangan aplikasi web frontend dan backend menggunakan teknologi modern.',
-                'fee' => 1250000,
-                'quota' => 20,
+                'code' => 'SQL-101',
+                'name' => 'MySQL Dasar',
+                'description' => 'Perancangan basis data relasional, DDL, DML, relasi antar tabel, dan optimasi query.',
+                'fee' => 350000,
+                'quota' => 30,
+                'start_date' => '2026-12-08',
+                'status' => 'open',
+            ],
+            [
+                'code' => 'UI-101',
+                'name' => 'Bootstrap UI',
+                'description' => 'Membangun antarmuka web responsif dan profesional menggunakan komponen Bootstrap 5.',
+                'fee' => 300000,
+                'quota' => 25,
                 'start_date' => '2026-12-15',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS003',
-                'name' => 'Laravel Web Application',
-                'description' => 'Pengembangan aplikasi web menggunakan Laravel, MVC, routing, middleware, dan Eloquent ORM.',
-                'fee' => 950000,
-                'quota' => 25,
-                'start_date' => '2026-12-18',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS004',
-                'name' => 'React JS Development',
-                'description' => 'Mempelajari React, component, hooks, state management, dan pengembangan antarmuka interaktif.',
-                'fee' => 850000,
-                'quota' => 25,
-                'start_date' => '2026-12-20',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS005',
-                'name' => 'JavaScript Programming',
-                'description' => 'Pembelajaran pemrograman JavaScript mulai dari fundamental hingga asynchronous programming.',
-                'fee' => 600000,
-                'quota' => 30,
-                'start_date' => '2026-12-22',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS006',
-                'name' => 'Python Programming',
-                'description' => 'Pembelajaran Python untuk pemrograman dasar, pengolahan data, dan automasi.',
-                'fee' => 700000,
-                'quota' => 25,
-                'start_date' => '2026-12-28',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS007',
-                'name' => 'Database Management with MySQL',
-                'description' => 'Mempelajari desain database relasional, SQL, relasi tabel, query, dan optimasi database.',
-                'fee' => 650000,
-                'quota' => 20,
-                'start_date' => '2027-01-05',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS008',
-                'name' => 'UI/UX Design Fundamentals',
-                'description' => 'Pembelajaran desain antarmuka, user experience, wireframe, prototyping, dan usability.',
-                'fee' => 750000,
-                'quota' => 25,
-                'start_date' => '2027-01-08',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS009',
-                'name' => 'Graphic Design with Figma',
-                'description' => 'Mempelajari desain digital menggunakan Figma, komponen, layout, dan design system.',
-                'fee' => 550000,
-                'quota' => 30,
-                'start_date' => '2026-11-15',
-                'status' => 'closed',
-            ],
-            [
-                'code' => 'CRS010',
-                'name' => 'Mobile Application Development',
-                'description' => 'Pembelajaran dasar pengembangan aplikasi mobile, desain antarmuka, dan integrasi backend.',
-                'fee' => 1100000,
-                'quota' => 20,
-                'start_date' => '2027-01-12',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS011',
-                'name' => 'Unity Game Development',
-                'description' => 'Mempelajari pengembangan game menggunakan Unity, C#, gameplay mechanics, dan UI game.',
-                'fee' => 1000000,
-                'quota' => 15,
-                'start_date' => '2026-11-20',
-                'status' => 'closed',
-            ],
-            [
-                'code' => 'CRS012',
-                'name' => 'Roblox Game Development',
-                'description' => 'Pembelajaran Roblox Studio, scripting Lua, game mechanics, dan pengembangan pengalaman interaktif.',
-                'fee' => 500000,
-                'quota' => 25,
-                'start_date' => '2027-01-15',
-                'status' => 'open',
-            ],
-            [
-                'code' => 'CRS013',
-                'name' => 'Blender 3D Modeling',
-                'description' => 'Pembelajaran pemodelan objek 3D, material, lighting, dan rendering menggunakan Blender.',
-                'fee' => 800000,
-                'quota' => 15,
-                'start_date' => '2027-01-20',
                 'status' => 'draft',
             ],
             [
-                'code' => 'CRS014',
-                'name' => 'Cyber Security Fundamentals',
-                'description' => 'Pengenalan keamanan informasi, keamanan aplikasi web, autentikasi, dan praktik keamanan digital.',
-                'fee' => 900000,
-                'quota' => 20,
-                'start_date' => '2027-01-25',
-                'status' => 'draft',
-            ],
-            [
-                'code' => 'CRS015',
-                'name' => 'Digital Marketing Fundamentals',
-                'description' => 'Pembelajaran strategi pemasaran digital, SEO, social media marketing, dan analisis performa.',
+                'code' => 'JS-101',
+                'name' => 'JavaScript Dasar',
+                'description' => 'Dasar pemrograman JavaScript, manipulasi DOM, event handling, dan ES6 modern.',
                 'fee' => 400000,
-                'quota' => 35,
-                'start_date' => '2026-11-10',
+                'quota' => 20,
+                'start_date' => '2026-12-12',
+                'status' => 'open',
+            ],
+            [
+                'code' => 'AJAX-101',
+                'name' => 'jQuery dan Ajax',
+                'description' => 'Komunikasi asynchronous dengan server, pertukaran data JSON, dan update DOM tanpa reload.',
+                'fee' => 450000,
+                'quota' => 20,
+                'start_date' => '2026-12-18',
+                'status' => 'draft',
+            ],
+            [
+                'code' => 'API-101',
+                'name' => 'REST API Dasar',
+                'description' => 'Konsep perancangan endpoint RESTful API, HTTP status code, autentikasi token, dan JSON formatting.',
+                'fee' => 550000,
+                'quota' => 18,
+                'start_date' => '2026-12-20',
                 'status' => 'closed',
             ],
         ];
 
         foreach ($courses as $course) {
-            Course::updateOrCreate(
+            Course::firstOrCreate(
                 ['code' => $course['code']],
                 $course
             );

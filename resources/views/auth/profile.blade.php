@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 @extends('layouts.app')
 
 @section('title', 'Profil Saya — KursusKu')
@@ -169,4 +167,3 @@
     </div>
 </div>
 @endsection
->>>>>>> 2583089 (uas-pertemuan-15)

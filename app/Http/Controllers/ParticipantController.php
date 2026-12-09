@@ -2,168 +2,156 @@
 
 namespace App\Http\Controllers;
 
-<<<<<<< HEAD
-use Illuminate\Http\Request;
-=======
-use App\Models\Enrollment;
+use App\Http\Requests\StoreParticipantRequest;
+use App\Http\Requests\UpdateParticipantRequest;
+use App\Models\ActivityLog;
 use App\Models\Participant;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
->>>>>>> 2583089 (uas-pertemuan-15)
+use Illuminate\View\View;
 
 class ParticipantController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): View
     {
-<<<<<<< HEAD
-        if (!$request->session()->has('user')) {
-            return redirect()->route('login');
-        }
-
-        $letters = ['A','B','C','D','E','F','G','H','I','J'];
-        $participants = [];
-
-        for ($i = 1; $i <= 10; $i++) {
-            $participants[] = [
-                'no'     => $i,
-                'initial'=> $letters[$i - 1],
-                'name'   => "Mahasiswa {$i}",
-                'email'  => "mahasiswa{$i}@kurusku.test",
-                'role'   => 'Mahasiswa',
-                'status' => 'Aktif',
-            ];
-        }
-
-        return view('participant', compact('participants'));
-    }
-}
-=======
         Gate::authorize('viewAny', Participant::class);
 
-        $search = trim((string) ($request->query('q') ?? $request->query('search') ?? ''));
+        $q = trim((string) $request->query('q', ''));
+        $query = Participant::query()->withCount('enrollments');
 
-        $query = Participant::withCount('enrollments');
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
+        if ($q !== '') {
+            $query->where(function ($subQuery) use ($q) {
+                $subQuery->where('name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%");
             });
         }
 
-        $participants = $query->orderBy('id', 'desc')->paginate(10)->withQueryString();
+        $participants = $query->latest()->paginate(10)->withQueryString();
 
-        return view('participants.index', compact('participants', 'search'));
+        return view('participants.index', compact('participants', 'q'));
     }
 
-    public function create()
+    public function create(): View
     {
         Gate::authorize('create', Participant::class);
 
         return view('participants.create');
     }
 
-    public function store(Request $request)
+    public function store(StoreParticipantRequest $request): RedirectResponse
     {
         Gate::authorize('create', Participant::class);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:100'],
-            'email' => ['required', 'email', 'max:120', 'unique:participants,email'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ], [
-            'name.required' => 'Nama participant wajib diisi.',
-            'email.required' => 'Email participant wajib diisi.',
-            'email.unique' => 'Email participant sudah terdaftar.',
-            'photo.image' => 'File foto harus berupa gambar.',
-            'photo.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
-            'photo.max' => 'Ukuran foto maksimal 2MB.',
-        ]);
-
+        $validated = $request->validated();
         $photoPath = null;
-        if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('participants', 'public');
+
+        try {
+            if ($request->hasFile('photo')) {
+                $photoPath = $request->file('photo')->store('participants', 'public');
+            }
+
+            $participant = DB::transaction(function () use ($validated, $photoPath) {
+                return Participant::create([
+                    'name' => trim($validated['name']),
+                    'email' => $validated['email'],
+                    'phone' => $validated['phone'] ?? null,
+                    'photo' => $photoPath,
+                ]);
+            });
+
+            ActivityLog::record('CREATE', 'Participant', $participant->id, "Menambahkan participant {$participant->name}");
+        } catch (\Throwable $e) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+
+            throw $e;
         }
 
-        Participant::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'photo' => $photoPath,
-        ]);
-
-        return redirect()->route('participants.index')
-            ->with('success', 'Participant berhasil ditambahkan.');
+        return to_route('participants.index')
+            ->with('success', 'Data participant berhasil ditambahkan.');
     }
 
-    public function edit(Participant $participant)
+    public function show(Participant $participant): View
+    {
+        Gate::authorize('view', $participant);
+
+        $participant->load(['enrollments.course']);
+
+        return view('participants.show', compact('participant'));
+    }
+
+    public function edit(Participant $participant): View
     {
         Gate::authorize('update', $participant);
 
         return view('participants.edit', compact('participant'));
     }
 
-    public function update(Request $request, Participant $participant)
+    public function update(UpdateParticipantRequest $request, Participant $participant): RedirectResponse
     {
         Gate::authorize('update', $participant);
 
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'min:3', 'max:100'],
-            'email' => [
-                'required',
-                'email',
-                'max:120',
-                Rule::unique('participants', 'email')->ignore($participant->id),
-            ],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ]);
-
+        $validated = $request->validated();
         $oldPhoto = $participant->photo;
-        $newPhoto = null;
+        $newPhotoPath = null;
 
-        if ($request->hasFile('photo')) {
-            $newPhoto = $request->file('photo')->store('participants', 'public');
+        try {
+            if ($request->hasFile('photo')) {
+                $newPhotoPath = $request->file('photo')->store('participants', 'public');
+            }
+
+            DB::transaction(function () use ($participant, $validated, $newPhotoPath) {
+                $participant->update([
+                    'name' => trim($validated['name']),
+                    'email' => $validated['email'],
+                    'phone' => $validated['phone'] ?? null,
+                    'photo' => $newPhotoPath ?? $participant->photo,
+                ]);
+            });
+
+            ActivityLog::record('UPDATE', 'Participant', $participant->id, "Memperbarui participant {$participant->name}");
+
+            if ($newPhotoPath && $oldPhoto && $oldPhoto !== $newPhotoPath) {
+                Storage::disk('public')->delete($oldPhoto);
+            }
+        } catch (\Throwable $e) {
+            if ($newPhotoPath) {
+                Storage::disk('public')->delete($newPhotoPath);
+            }
+
+            throw $e;
         }
 
-        $participant->update([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? null,
-            'photo' => $newPhoto ?? $oldPhoto,
-        ]);
-
-        if ($newPhoto && $oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
-            Storage::disk('public')->delete($oldPhoto);
-        }
-
-        return redirect()->route('participants.index')
+        return to_route('participants.show', $participant)
             ->with('success', 'Data participant berhasil diperbarui.');
     }
 
-    public function destroy(Participant $participant)
+    public function destroy(Participant $participant): RedirectResponse
     {
         Gate::authorize('delete', $participant);
 
-        $hasEnrollments = Enrollment::where('participant_id', $participant->id)->exists();
-        if ($hasEnrollments) {
-            return redirect()->route('participants.index')
-                ->with('error', 'Participant tidak dapat dihapus karena masih memiliki data enrollment terkait.');
+        if ($participant->enrollments()->exists()) {
+            return to_route('participants.index')
+                ->with('error', 'Participant tidak dapat dihapus karena masih memiliki riwayat enrollment.');
         }
 
+        $participantId = $participant->id;
+        $participantName = $participant->name;
         $photo = $participant->photo;
         $participant->delete();
 
-        if ($photo && Storage::disk('public')->exists($photo)) {
+        ActivityLog::record('DELETE', 'Participant', $participantId, "Menghapus participant {$participantName}");
+
+        if ($photo) {
             Storage::disk('public')->delete($photo);
         }
 
-        return redirect()->route('participants.index')
-            ->with('success', 'Participant berhasil dihapus.');
+        return to_route('participants.index')
+            ->with('success', 'Data participant berhasil dihapus.');
     }
 }
->>>>>>> 2583089 (uas-pertemuan-15)

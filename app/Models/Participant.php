@@ -3,29 +3,37 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Participant extends Model
 {
     protected $fillable = [
-<<<<<<< HEAD
-        'name', 'email', 'phone',
-=======
         'name',
         'email',
         'phone',
         'photo',
->>>>>>> 2583089 (uas-pertemuan-15)
     ];
 
-    public function enrollments(): HasMany {
+    public function enrollments(): HasMany
+    {
         return $this->hasMany(Enrollment::class);
     }
 
-    public function courses(): BelongsToMany {
+    public function courses(): BelongsToMany
+    {
         return $this->belongsToMany(Course::class, 'enrollments')
-                    ->withPivot('status')
-                    ->withTimestamps();
+            ->withPivot('status')
+            ->withTimestamps();
+    }
+
+    public function photoUrl(): ?string
+    {
+        if (! $this->photo) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->photo);
     }
 }
