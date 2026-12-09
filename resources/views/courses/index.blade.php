@@ -17,8 +17,8 @@
         </div>
         @if (auth()->check() && auth()->user()->isStaff())
             <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('reports.courses.csv', ['status' => request('status'), 'search' => request('q')]) }}" class="btn btn-outline-success">Export CSV</a>
-                <a href="{{ route('reports.courses.pdf', ['status' => request('status'), 'search' => request('q')]) }}" class="btn btn-outline-danger">Export PDF</a>
+                <a href="{{ route('reports.courses.csv') }}" data-course-export class="btn btn-outline-success">Export CSV</a>
+                <a href="{{ route('reports.courses.pdf') }}" data-course-export class="btn btn-outline-danger">Export PDF</a>
                 <a href="{{ route('courses.create') }}" class="btn btn-kursusku-primary d-inline-flex align-items-center gap-2">
                     <span>+ Tambah Kursus</span>
                 </a>

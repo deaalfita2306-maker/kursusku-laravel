@@ -115,7 +115,7 @@ class ReportController extends Controller
         $rows = $this->filterCourses($request)->get();
         $filters = array_filter([
             'Status' => $request->filled('status') ? $request->string('status')->toString() : null,
-            'Pencarian' => $request->filled('search') ? $request->string('search')->toString() : null,
+            'Pencarian' => $this->courseSearchTerm($request) ?: null,
         ]);
 
         $pdf = Pdf::loadView('reports.pdf.courses', [
@@ -185,15 +185,15 @@ class ReportController extends Controller
         }
 
         if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+            $query->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->string('date_from'));
+            $query->whereDate('created_at', '>=', $request->string('date_from')->toString());
         }
 
         if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->string('date_to'));
+            $query->whereDate('created_at', '<=', $request->string('date_to')->toString());
         }
 
         return $query;
@@ -204,11 +204,10 @@ class ReportController extends Controller
         $query = Course::withCount('enrollments')->orderBy('code');
 
         if ($request->filled('status')) {
-            $query->where('status', $request->string('status'));
+            $query->where('status', $request->string('status')->toString());
         }
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
+        if ($search = $this->courseSearchTerm($request)) {
             $query->where(function ($q) use ($search) {
                 $q->where('code', 'like', "%{$search}%")
                     ->orWhere('name', 'like', "%{$search}%");
@@ -216,6 +215,11 @@ class ReportController extends Controller
         }
 
         return $query;
+    }
+
+    private function courseSearchTerm(Request $request): string
+    {
+        return trim((string) ($request->input('search') ?? $request->input('q', '')));
     }
 
     private function filterParticipants(Request $request)

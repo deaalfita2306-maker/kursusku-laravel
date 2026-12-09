@@ -101,6 +101,23 @@ $(function () {
         return queryString ? `${baseUrl}?${queryString}` : baseUrl;
     }
 
+    $('[data-course-export]').on('click', function (event) {
+        event.preventDefault();
+
+        const exportUrl = new URL(this.href, window.location.origin);
+        const q = String($('#q').val() ?? '').trim();
+        const status = $('#status').val() || '';
+
+        if (q !== '') {
+            exportUrl.searchParams.set('q', q);
+        }
+        if (status !== '') {
+            exportUrl.searchParams.set('status', status);
+        }
+
+        window.location.assign(exportUrl.toString());
+    });
+
     $('#q').on('input', function () {
         clearTimeout(searchTimer);
         searchTimer = setTimeout(function () {

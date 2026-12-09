@@ -63,8 +63,8 @@
                 <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
                     <a href="{{ route('reports.enrollments') }}" class="btn btn-outline-kursusku">Reset</a>
                     <button type="submit" class="btn btn-kursusku-primary">Terapkan Filter</button>
-                    <a href="{{ route('reports.enrollments.csv', request()->query()) }}" class="btn btn-outline-success">Export CSV</a>
-                    <a href="{{ route('reports.enrollments.pdf', request()->query()) }}" class="btn btn-outline-danger">Export PDF</a>
+                    <button type="submit" formaction="{{ route('reports.enrollments.csv') }}" formmethod="get" class="btn btn-outline-success">Export CSV</button>
+                    <button type="submit" formaction="{{ route('reports.enrollments.pdf') }}" formmethod="get" class="btn btn-outline-danger">Export PDF</button>
                 </div>
             </form>
         </div>
